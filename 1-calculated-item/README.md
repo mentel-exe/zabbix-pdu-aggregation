@@ -42,3 +42,15 @@ Instrukcja pozwala na utworzenie wirtualnego hosta `Aggregated_PDU` oraz element
 
 ## Weryfikacja działania
 Przejdź do **Monitoring** -> **Latest data**, wybierz host `Aggregated_PDU` i sprawdź, czy wartość sumy jest poprawnie obliczana i wyświetlana.
+
+## Ważne: aktualność danych
+
+Funkcja `last()` nie gwarantuje aktualności odczytu. Suma jest ostatnią znaną wartością obu PDU, a nie gwarantowanym pomiarem bieżącym. Nie zastępuj brakujących danych zerem.
+
+Utwórz dodatkowy Calculated Item `power.sources.available` (Numeric unsigned, co 1m), z formułą:
+
+```text
+(count(/hostid1/mspdu.phase1.power,5m)>0) and (count(/hostid2/mspdu.phase1.power,5m)>0)
+```
+
+Wartość 1 oznacza, że oba źródła mają próbki z ostatnich pięciu minut; 0 oznacza sumę niewiarygodną. Na dashboardzie pokazuj wskaźnik razem z sumą. Nie traktuj sumy jako aktualnej przy wartości 0 lub braku danych wskaźnika. Dostosuj okno do interwałów źródeł. Alarmy konfiguruj według tematu 2.
