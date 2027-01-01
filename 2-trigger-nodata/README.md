@@ -19,7 +19,7 @@ Instrukcja konfiguracji bezpiecznego triggera na hoście `Aggregated_PDU`. Trigg
    - **OK event generation**: `Recovery expression`
    - **Recovery expression**: Wklej poniższą formułę (histereza - powrót do normy poniżej 4300 W):
      ```text
-     (last(/hostid1/mspdu.phase1.power)+last(/hostid2/mspdu.phase1.power))<4300
+     nodata(/hostid1/mspdu.phase1.power,5m)=0 and nodata(/hostid2/mspdu.phase1.power,5m)=0 and (last(/hostid1/mspdu.phase1.power)+last(/hostid2/mspdu.phase1.power))<4300
      ```
 5. Kliknij przycisk **Add** na dole strony.
 
@@ -30,3 +30,23 @@ Instrukcja konfiguracji bezpiecznego triggera na hoście `Aggregated_PDU`. Trigg
 1. Sekcja `nodata(..., 5m) = 0` pilnuje, aby alarm nie aktywował się, jeśli Zabbix nie otrzymał nowych danych z któregokolwiek urządzenia przez ostatnie 5 minut.
 2. Sekcja `last(...) + last(...) > 4500` odpowiada za właściwy próg alarmowy (4.5 kW).
 3. Sekcja `Recovery expression` sprawia, że alarm zamknie się dopiero wtedy, gdy suma poboru mocy spadnie poniżej bezpiecznych 4.3 kW, co zapobiega ciągłemu otwieraniu i zamykaniu się alarmu (tzw. flapping) na granicy 4.5 kW.
+
+## Osobny alarm utraty danych
+
+Utwórz trigger o nazwie `PDU aggregation: source data missing` z wyrażeniem:
+
+```text
+nodata(/hostid1/mspdu.phase1.power,5m)=1 or nodata(/hostid2/mspdu.phase1.power,5m)=1
+```
+
+Użyj standardowego OK event generation. Utrata danych nie potwierdza ustąpienia przeciążenia: poprawiony recovery expression wymaga świeżych danych z obu PDU. Nie dodawaj zależności, jeśli istniejący alarm przeciążenia ma być nadal widoczny. Domyślna funkcja nodata uwzględnia dostępność proxy; jeżeli wymagane jest bezwzględne wykrywanie braku danych, rozważ tryb strict po przetestowaniu.
+
+## Scenariusze testowe
+
+| Stan | Oczekiwany wynik |
+|---|---|
+| Oba źródła aktualne, suma 4600 W | Problem przeciążenia |
+| Suma 4400 W po przeciążeniu | Problem pozostaje |
+| Oba źródła aktualne, suma 4200 W | Problem zamyka się |
+| Jedno źródło bez próbek przez 5 minut | Alarm utraty danych; nie potwierdzaj recovery przeciążenia |
+| Brak danych od startu | Nie interpretuj sumy jako 0 W |
